@@ -24,6 +24,15 @@ from sgpt.utils import (
 )
 
 
+def _shell_option(value: str) -> str:
+    choices = Choice(("e", "m", "d", "a", "y"), case_sensitive=False)
+    try:
+        return choices.convert(value, None, None)
+    except UsageError as error:
+        # Typer catches its own validation errors to retry the prompt.
+        raise typer.BadParameter(error.message) from error
+
+
 def main(
     prompt: str = typer.Argument(
         "",
@@ -243,7 +252,7 @@ def main(
     while shell and interaction:
         option = typer.prompt(
             text="[E]xecute, [M]odify, [D]escribe, [A]bort",
-            type=Choice(("e", "m", "d", "a", "y"), case_sensitive=False),
+            value_proc=_shell_option,
             default="e" if cfg.get("DEFAULT_EXECUTE_SHELL_CMD") == "true" else "a",
             show_choices=False,
             show_default=False,

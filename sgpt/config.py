@@ -89,9 +89,9 @@ class Config(dict):  # type: ignore
     def get(self, key: str) -> str:  # type: ignore
         # Prioritize environment variables over config file.
         value = os.getenv(key) or super().get(key)
-        if not value:
+        if value is None or value == "":
             raise UsageError(f"Missing config key: {key}")
-        return value
+        return str(value)
 
 
 cfg = Config(SHELL_GPT_CONFIG_PATH, **DEFAULT_CONFIG)
