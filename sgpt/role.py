@@ -104,12 +104,13 @@ class SystemRole:
 
     @classmethod
     def get_role_name(cls, initial_message: str) -> Optional[str]:
+        """Read the first line of a raw role or a stored system message."""
         if not initial_message:
             return None
-        message_lines = initial_message.splitlines()
-        if "You are" in message_lines[0]:
-            return message_lines[0].split("You are ")[1].strip()
-        return None
+        header = initial_message.splitlines()[0].removeprefix("system: ")
+        if not header.startswith("You are "):
+            return None
+        return header.removeprefix("You are ").strip() or None
 
     @classmethod
     def _os_name(cls) -> str:
@@ -161,9 +162,7 @@ class SystemRole:
         self._file_path.unlink()
 
     def same_role(self, initial_message: str) -> bool:
-        if not initial_message:
-            return False
-        return True if f"You are {self.name}" in initial_message else False
+        return self.get_role_name(initial_message) == self.name
 
 
 class DefaultRoles(Enum):
