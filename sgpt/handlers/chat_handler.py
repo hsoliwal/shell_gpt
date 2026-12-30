@@ -99,7 +99,6 @@ class ChatHandler(Handler):
     chat_session = ChatSession(CHAT_CACHE_LENGTH, CHAT_CACHE_PATH)
 
     def __init__(self, chat_id: str, role: SystemRole, markdown: bool) -> None:
-        super().__init__(role, markdown)
         self.chat_id = chat_id
         self.role = role
 
@@ -108,6 +107,8 @@ class ChatHandler(Handler):
             self.chat_session.invalidate(chat_id)
 
         self.validate()
+        # A resumed chat can restore a different role. Use it to select the printer.
+        super().__init__(self.role, markdown)
 
     @property
     def initiated(self) -> bool:
