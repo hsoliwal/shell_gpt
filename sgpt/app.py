@@ -5,7 +5,7 @@ import readline  # noqa: F401
 import sys
 
 import typer
-from click import UsageError
+from click import BadParameter, UsageError
 from click.types import Choice
 from prompt_toolkit import PromptSession
 
@@ -22,6 +22,14 @@ from sgpt.utils import (
     install_shell_integration,
     run_command,
 )
+
+
+def _shell_action(value: str) -> str:
+    choices = Choice(("e", "m", "d", "a", "y"), case_sensitive=False)
+    try:
+        return choices.convert(value, None, None)
+    except BadParameter as exc:
+        raise typer.BadParameter(exc.message) from exc
 
 
 def main(
@@ -243,7 +251,7 @@ def main(
     while shell and interaction:
         option = typer.prompt(
             text="[E]xecute, [M]odify, [D]escribe, [A]bort",
-            type=Choice(("e", "m", "d", "a", "y"), case_sensitive=False),
+            value_proc=_shell_action,
             default="e" if cfg.get("DEFAULT_EXECUTE_SHELL_CMD") == "true" else "a",
             show_choices=False,
             show_default=False,
