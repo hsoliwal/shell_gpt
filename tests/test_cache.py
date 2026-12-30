@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from typing import Any, Generator
+from unittest.mock import patch
 
 # Load the actual standard-library-only owner without sgpt.__init__ importing
 # the CLI, requesting API configuration or initializing a live provider.
@@ -122,6 +123,21 @@ class CacheContractTest(unittest.TestCase):
         second.close()
         self.assertEqual(["enter", "exit", "enter", "exit"], events)
         self.assertEqual({}, self.snapshot())
+
+    def test_hit_decodes_utf8_even_with_legacy_default(self) -> None:
+        file = self.path / legacy_key("prior", True)
+        expected = "café 東京"
+        file.write_bytes(expected.encode("utf-8"))
+        before = self.snapshot()
+        read = Path.read_text
+
+        def legacy_read(path: Path, encoding: str | None = None) -> str:
+            return read(path, encoding=encoding or "latin-1")
+
+        with patch.object(Path, "read_text", legacy_read):
+            self.assertEqual([expected], self.collect("prior", True))
+        self.assertEqual([], self.calls)
+        self.assertEqual(before, self.snapshot())
 
     def test_enabled_reads_legacy_key(self) -> None:
         file = self.path / legacy_key("old", True)
