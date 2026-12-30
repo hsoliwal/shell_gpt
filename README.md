@@ -379,6 +379,8 @@ DEFAULT_MODEL=gpt-5.4-mini
 DEFAULT_COLOR=magenta
 # When in --shell mode, default to "Y" for no input.
 DEFAULT_EXECUTE_SHELL_CMD=false
+# Allow shell-mode interaction prompts.
+SHELL_INTERACTION=true
 # Disable streaming of responses
 DISABLE_STREAMING=false
 # The pygment theme to view markdown (default/describe role).
@@ -395,6 +397,8 @@ USE_LITELLM=false
 # Possible values: ellipsis, visible, crop
 MARKDOWN_LIVE_VERTICAL_OVERFLOW=ellipsis
 ```
+Environment variables with the same names override file values. On first creation or when a setting is missing, `CACHE_LENGTH` and `CHAT_CACHE_LENGTH` are initialized independently, and `SHELL_INTERACTION` uses its exact name (without trailing whitespace). Existing file values are not automatically rewritten to match environment overrides.
+
 Possible options for `DEFAULT_COLOR`: black, red, green, yellow, blue, magenta, cyan, white, bright_black, bright_red, bright_green, bright_yellow, bright_blue, bright_magenta, bright_cyan, bright_white.
 Possible options for `CODE_THEME`: https://pygments.org/styles/
 Possible options for `MARKDOWN_LIVE_VERTICAL_OVERFLOW`: `ellipsis`, `visible`, `crop`.
