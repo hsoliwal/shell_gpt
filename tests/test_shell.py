@@ -185,3 +185,27 @@ def test_shell_no_interaction(completion):
     assert result.exit_code == 0
     assert "git commit" in result.output
     assert "[E]xecute" not in result.output
+
+
+@patch("os.system")
+@patch("sgpt.handlers.handler.completion")
+def test_shell_invalid_choice_then_abort(completion, system):
+    completion.return_value = mock_comp("echo hello")
+    args = {"prompt": "say hello", "--shell": True}
+    result = runner.invoke(app, cmd_args(**args), input="__sgpt__eof__\ninvalid\nA\n")
+
+    assert result.exit_code == 0
+    assert result.output.count("[E]xecute") == 2
+    system.assert_not_called()
+
+
+@patch("os.system")
+@patch("sgpt.handlers.handler.completion")
+def test_shell_uppercase_legacy_confirmation(completion, system):
+    completion.return_value = mock_comp("echo hello")
+    args = {"prompt": "say hello", "--shell": True}
+    result = runner.invoke(app, cmd_args(**args), input="__sgpt__eof__\nY\n")
+
+    assert result.exit_code == 0
+    shell = os.environ.get("SHELL", "/bin/sh")
+    system.assert_called_once_with(f"{shell} -c 'echo hello'")

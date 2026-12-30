@@ -5,7 +5,7 @@ import readline  # noqa: F401
 import sys
 
 import typer
-from click import BadParameter, UsageError
+from click import UsageError
 from click.types import Choice
 from prompt_toolkit import PromptSession
 
@@ -24,12 +24,13 @@ from sgpt.utils import (
 )
 
 
-def _shell_action(value: str) -> str:
+def _shell_option(value: str) -> str:
     choices = Choice(("e", "m", "d", "a", "y"), case_sensitive=False)
     try:
         return choices.convert(value, None, None)
-    except BadParameter as exc:
-        raise typer.BadParameter(exc.message) from exc
+    except UsageError as error:
+        # Typer catches its own validation errors to retry the prompt.
+        raise typer.BadParameter(error.message) from error
 
 
 def main(
@@ -251,7 +252,7 @@ def main(
     while shell and interaction:
         option = typer.prompt(
             text="[E]xecute, [M]odify, [D]escribe, [A]bort",
-            value_proc=_shell_action,
+            value_proc=_shell_option,
             default="e" if cfg.get("DEFAULT_EXECUTE_SHELL_CMD") == "true" else "a",
             show_choices=False,
             show_default=False,
