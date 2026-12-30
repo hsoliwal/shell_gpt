@@ -347,7 +347,7 @@ sgpt --role json_generator "random: user, password, email, address"
 If the description of the role contains the words "APPLY MARKDOWN" (case sensitive), then chats will be displayed using markdown formatting unless it is explicitly turned off with `--no-md`.
 
 ### Request cache
-Control cache using `--cache` (default) and `--no-cache` options. This caching applies for all `sgpt` requests to OpenAI API:
+Control cache using `--cache` (default) and `--no-cache` options. With `--no-cache`, completion results bypass the request cache: they are not looked up or stored, and no existing request-cache entries are evicted. This does not disable the separate chat-session history. This caching applies for all `sgpt` requests to OpenAI API:
 ```shell
 sgpt "what are the colors of a rainbow"
 # -> The colors of a rainbow are red, orange, yellow, green, blue, indigo, and violet.
