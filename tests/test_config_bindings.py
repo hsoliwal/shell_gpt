@@ -16,10 +16,15 @@ class ConfigBindingTest(unittest.TestCase):
         home = tempfile.TemporaryDirectory()
         self.addCleanup(home.cleanup)
         self.path = Path(home.name) / ".config" / "shell_gpt" / ".sgptrc"
-        env = patch.dict(os.environ, {
-            "HOME": home.name, "USERPROFILE": home.name,
-            "OPENAI_API_KEY": "synthetic-offline-key",
-        }, clear=True)
+        env = patch.dict(
+            os.environ,
+            {
+                "HOME": home.name,
+                "USERPROFILE": home.name,
+                "OPENAI_API_KEY": "synthetic-offline-key",
+            },
+            clear=True,
+        )
         env.start()
         self.addCleanup(env.stop)
 
@@ -63,8 +68,12 @@ class ConfigBindingTest(unittest.TestCase):
 
     def test_missing_keys_backfill_without_replacing_explicit_values(self):
         self.path.parent.mkdir(parents=True)
-        self.path.write_text("CHAT_CACHE_LENGTH=37\nSAMPLE_SETTING=kept\n", encoding="utf-8")
-        os.environ.update(CACHE_LENGTH="7", CHAT_CACHE_LENGTH="19", SHELL_INTERACTION="false")
+        self.path.write_text(
+            "CHAT_CACHE_LENGTH=37\nSAMPLE_SETTING=kept\n", encoding="utf-8"
+        )
+        os.environ.update(
+            CACHE_LENGTH="7", CHAT_CACHE_LENGTH="19", SHELL_INTERACTION="false"
+        )
         cfg = self.launch()
         self.stored(cfg, "CHAT_CACHE_LENGTH", "37")
         self.assertEqual(cfg.get("SAMPLE_SETTING"), "kept")
@@ -84,8 +93,12 @@ class ConfigBindingTest(unittest.TestCase):
 
     def test_unset_defaults_and_zero_getter_contract(self):
         cfg = self.launch()
-        for key, expected in (("CACHE_LENGTH", "100"), ("CHAT_CACHE_LENGTH", "100"),
-                              ("SHELL_INTERACTION", "true"), ("DEFAULT_TEMPERATURE", "0.0")):
+        for key, expected in (
+            ("CACHE_LENGTH", "100"),
+            ("CHAT_CACHE_LENGTH", "100"),
+            ("SHELL_INTERACTION", "true"),
+            ("DEFAULT_TEMPERATURE", "0.0"),
+        ):
             self.assertEqual(cfg.get(key), expected)
             self.stored(cfg, key, expected)
         cfg["SAMPLE_SETTING"] = 0
