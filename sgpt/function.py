@@ -33,21 +33,31 @@ class Function:
         module_name = path.replace("/", ".").removesuffix(".py")
         spec = importlib.util.spec_from_file_location(module_name, path)
         module = importlib.util.module_from_spec(spec)  # type: ignore
+        had_previous = module_name in sys.modules
+        previous = sys.modules[module_name] if had_previous else module
         sys.modules[module_name] = module
-        spec.loader.exec_module(module)  # type: ignore
+        try:
+            spec.loader.exec_module(module)  # type: ignore
 
-        if not issubclass(module.Function, BaseModel):
-            raise TypeError(
-                f"Function {module_name} must be a subclass of pydantic.BaseModel"
-            )
-        if not hasattr(module.Function, "execute"):
-            raise TypeError(
-                f"Function {module_name} must have an 'execute' classmethod"
-            )
-        if not hasattr(module.Function, "openai_schema"):
-            raise TypeError(
-                f"Function {module_name} must have an 'openai_schema' classmethod"
-            )
+            if not issubclass(module.Function, BaseModel):
+                raise TypeError(
+                    f"Function {module_name} must be a subclass of pydantic.BaseModel"
+                )
+            if not hasattr(module.Function, "execute"):
+                raise TypeError(
+                    f"Function {module_name} must have an 'execute' classmethod"
+                )
+            if not hasattr(module.Function, "openai_schema"):
+                raise TypeError(
+                    f"Function {module_name} must have an 'openai_schema' classmethod"
+                )
+        except BaseException:
+            # Keep the pre-read registry state if execution or validation fails.
+            if had_previous:
+                sys.modules[module_name] = previous
+            else:
+                sys.modules.pop(module_name, None)
+            raise
 
         return module
 
