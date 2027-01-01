@@ -1,5 +1,8 @@
 import json
+import os
+import stat
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from typing import Any, Callable, Dict, Generator, List, Optional
 
 import typer
@@ -75,7 +78,30 @@ class ChatSession:
         truncated_messages = (
             messages[:1] + messages[1 + max(0, len(messages) - self.length) :]
         )
-        json.dump(truncated_messages, file_path.open("w"))
+        # Keep the previous complete history visible until serialization succeeds.
+        try:
+            mode = file_path.lstat().st_mode
+        except FileNotFoundError:
+            mode = None
+        if mode is not None:
+            if not stat.S_ISREG(mode):
+                raise OSError(f"Non-regular chat history: {file_path}")
+            # Preserve the original write-access check without truncating history.
+            flags = os.O_WRONLY | getattr(os, "O_NOFOLLOW", 0) | getattr(os, "O_NONBLOCK", 0)
+            fd = os.open(file_path, flags)
+            try:
+                mode = os.fstat(fd).st_mode
+                if not stat.S_ISREG(mode):
+                    raise OSError(f"Non-regular chat history: {file_path}")
+            finally:
+                os.close(fd)
+        with TemporaryDirectory(prefix=".chat-render-", dir=file_path.parent) as stage:
+            output = Path(stage) / "history"
+            with output.open("w", encoding="utf-8") as stream:
+                json.dump(truncated_messages, stream)
+            if mode is not None:
+                output.chmod(stat.S_IMODE(mode) & 0o777)
+            output.replace(file_path)
 
     def invalidate(self, chat_id: str) -> None:
         file_path = self.storage_path / chat_id
@@ -90,7 +116,11 @@ class ChatSession:
 
     def list(self) -> List[Path]:
         # Get all files in the folder.
-        files = self.storage_path.glob("*")
+        files = (
+            file
+            for file in self.storage_path.glob("*")
+            if not file.name.startswith(".chat-render-") or file.is_file()
+        )
         # Sort files by last modification time in ascending order.
         return sorted(files, key=lambda f: f.stat().st_mtime)
 
