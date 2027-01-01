@@ -42,8 +42,14 @@ class Cache:
             file = self.cache_path / key
             kwargs.pop("caching")
             if self._require_regular_or_missing(file):
-                yield file.read_text(encoding="utf-8")
-                return
+                try:
+                    cached = file.read_text(encoding="utf-8")
+                except FileNotFoundError:
+                    # Another cache user may have evicted the entry.
+                    pass
+                else:
+                    yield cached
+                    return
             result = ""
             for i in func(*args, **kwargs):
                 result += i
