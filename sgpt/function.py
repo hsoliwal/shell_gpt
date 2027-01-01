@@ -1,19 +1,43 @@
 import importlib.util
 import sys
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Any, Callable, Dict, List
+from typing import Any, Callable, Dict, Iterator, List
 
 from pydantic import BaseModel
 
 from .config import cfg
 
 
+def _module_name(path: str) -> str:
+    # Remove the extension, not valid trailing characters of the module stem.
+    return path.replace("/", ".").removesuffix(".py")
+
+
+@contextmanager
+def _registry_admission(module_name: str) -> Iterator[None]:
+    previous = (
+        {module_name: sys.modules[module_name]} if module_name in sys.modules else {}
+    )
+    try:
+        yield
+    except BaseException:
+        # Restore absence, a prior module, or an existing None import sentinel.
+        if previous:
+            sys.modules.update(previous)
+        else:
+            sys.modules.pop(module_name, None)
+        raise
+
+
 class Function:
     def __init__(self, path: str):
-        module = self._read(path)
-        self._function = module.Function.execute
-        self._openai_schema = module.Function.openai_schema()
-        self._name = self._openai_schema["function"]["name"]
+        # Admission finishes only after the callable, schema and name are extracted.
+        with _registry_admission(_module_name(path)):
+            module = self._read(path)
+            self._function = module.Function.execute
+            self._openai_schema = module.Function.openai_schema()
+            self._name = self._openai_schema["function"]["name"]
 
     @property
     def name(self) -> str:
@@ -29,14 +53,11 @@ class Function:
 
     @classmethod
     def _read(cls, path: str) -> Any:
-        # Remove the extension, not valid trailing characters of the module stem.
-        module_name = path.replace("/", ".").removesuffix(".py")
+        module_name = _module_name(path)
         spec = importlib.util.spec_from_file_location(module_name, path)
         module = importlib.util.module_from_spec(spec)  # type: ignore
-        had_previous = module_name in sys.modules
-        previous = sys.modules[module_name] if had_previous else module
-        sys.modules[module_name] = module
-        try:
+        with _registry_admission(module_name):
+            sys.modules[module_name] = module
             spec.loader.exec_module(module)  # type: ignore
 
             if not issubclass(module.Function, BaseModel):
@@ -51,13 +72,6 @@ class Function:
                 raise TypeError(
                     f"Function {module_name} must have an 'openai_schema' classmethod"
                 )
-        except BaseException:
-            # Keep the pre-read registry state if execution or validation fails.
-            if had_previous:
-                sys.modules[module_name] = previous
-            else:
-                sys.modules.pop(module_name, None)
-            raise
 
         return module
 
