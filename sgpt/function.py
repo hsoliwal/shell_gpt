@@ -29,7 +29,8 @@ class Function:
 
     @classmethod
     def _read(cls, path: str) -> Any:
-        module_name = path.replace("/", ".").rstrip(".py")
+        # Remove the extension, not valid trailing characters of the module stem.
+        module_name = path.replace("/", ".").removesuffix(".py")
         spec = importlib.util.spec_from_file_location(module_name, path)
         module = importlib.util.module_from_spec(spec)  # type: ignore
         sys.modules[module_name] = module
