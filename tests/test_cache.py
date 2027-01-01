@@ -141,6 +141,52 @@ class CacheContractTest(unittest.TestCase):
         self.assertEqual([], self.calls)
         self.assertEqual(before, self.snapshot())
 
+    def test_evicted_after_hit_check_is_a_miss(self) -> None:
+        file = self.path / legacy_key("prior", True)
+        file.write_bytes(b"old")
+        real_read = Path.read_text
+
+        def evicted(path, *args, **kwargs):
+            self.assertEqual(file, path)
+            self.assertTrue(path.exists())
+            path.unlink()
+            self.trace("evicted-before-read")
+            return real_read(path, *args, **kwargs)
+
+        with patch.object(Path, "read_text", evicted):
+            self.assertEqual(["prior", " café"], self.collect("prior", True))
+        self.assertEqual([("prior", {})], self.calls)
+        self.assertEqual("prior café", file.read_text(encoding="utf-8"))
+        self.assertEqual(["prior café"], self.collect("prior", True))
+        self.assertEqual([("prior", {})], self.calls)
+
+    def test_hit_permission_error_is_not_a_miss(self) -> None:
+        file = self.path / legacy_key("prior", True)
+        file.write_bytes(b"old")
+        with patch.object(Path, "read_text", side_effect=PermissionError("denied")):
+            with self.assertRaisesRegex(PermissionError, "denied"):
+                self.collect("prior", True)
+        self.assertEqual([], self.calls)
+        self.assertEqual(b"old", file.read_bytes())
+
+    def test_hit_corrupt_utf8_is_not_a_miss(self) -> None:
+        file = self.path / legacy_key("prior", True)
+        file.write_bytes(bytes([255]))
+        with self.assertRaises(UnicodeDecodeError):
+            self.collect("prior", True)
+        self.assertEqual([], self.calls)
+        self.assertEqual(bytes([255]), file.read_bytes())
+
+    def test_hit_consumer_exception_is_not_a_miss(self) -> None:
+        file = self.path / legacy_key("prior", True)
+        file.write_bytes(b"old")
+        stream = self.complete(self.handler, "prior", caching=True)
+        self.assertEqual("old", next(stream))
+        with self.assertRaisesRegex(FileNotFoundError, "consumer"):
+            stream.throw(FileNotFoundError("consumer"))
+        self.assertEqual([], self.calls)
+        self.assertEqual(b"old", file.read_bytes())
+
     def test_enabled_reads_legacy_key(self) -> None:
         file = self.path / legacy_key("old", True)
         file.write_bytes(b"prior")
