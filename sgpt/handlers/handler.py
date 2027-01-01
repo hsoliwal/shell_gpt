@@ -171,6 +171,8 @@ class Handler:
                 yield delta.content or ""
         except KeyboardInterrupt:
             response.close()
+            # Cancellation is not successful EOF: neither cache may publish the partial turn.
+            raise
 
     def handle(
         self,
