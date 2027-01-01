@@ -39,7 +39,7 @@ class Cache:
             file = self.cache_path / key
             kwargs.pop("caching")
             if file.exists():
-                yield file.read_text()
+                yield file.read_text(encoding="utf-8")
                 return
             result = ""
             for i in func(*args, **kwargs):
