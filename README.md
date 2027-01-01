@@ -346,8 +346,10 @@ sgpt --role json_generator "random: user, password, email, address"
 
 If the description of the role contains the words "APPLY MARKDOWN" (case sensitive), then chats will be displayed using markdown formatting unless it is explicitly turned off with `--no-md`.
 
+Tool definitions are scoped to each completion request; requests with no functions, including shell, code, and shell-description roles, do not inherit tool options from earlier requests.
+
 ### Request cache
-Control cache using `--cache` (default) and `--no-cache` options. This caching applies for all `sgpt` requests to OpenAI API:
+Control cache using `--cache` (default) and `--no-cache` options. With `--no-cache`, completion results bypass the request cache: they are not looked up or stored, and no existing request-cache entries are evicted. This does not disable the separate chat-session history. ShellGPT reads and writes cached completions as UTF-8 regardless of the system locale. A complete result is staged privately and published to the exact cache key; a failed write does not publish partial text. Retention counts only regular files with legacy lowercase 32-digit hexadecimal cache names, not other files, directories, symbolic links or in-flight staging directories. Non-regular entries encountered at an exact cache key are refused. This is atomic per-entry publication, not a multi-writer lock or power-loss durability guarantee. This caching applies for all `sgpt` requests to OpenAI API:
 ```shell
 sgpt "what are the colors of a rainbow"
 # -> The colors of a rainbow are red, orange, yellow, green, blue, indigo, and violet.
