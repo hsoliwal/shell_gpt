@@ -164,7 +164,7 @@ for i in range(1, 101):
 ```
 
 ### Chat Mode 
-Often it is important to preserve and recall a conversation. `sgpt` creates conversational dialogue with each LLM completion requested. The dialogue can develop one-by-one (chat mode) or interactively, in a REPL loop (REPL mode). Both ways rely on the same underlying object, called a chat session. The session is located at the [configurable](#runtime-configuration-file) `CHAT_CACHE_PATH`.
+Often it is important to preserve and recall a conversation. `sgpt` creates conversational dialogue with each LLM completion requested. The dialogue can develop one-by-one (chat mode) or interactively, in a REPL loop (REPL mode). Both ways rely on the same underlying object, called a chat session. The session is located at the [configurable](#runtime-configuration-file) `CHAT_CACHE_PATH`. Chat history is written to a private same-directory stage before publication, so a failed serialization or stage write does not replace the previous complete regular file. Existing regular-file write authorization and permission bits are checked before replacement; a non-regular destination is refused when observed. This does not serialize concurrent chat writers or guarantee power-loss durability.
 
 To start a conversation, use the `--chat` option followed by a unique session name and a prompt.
 ```shell
