@@ -115,10 +115,12 @@ class Handler:
         if is_shell_role or is_code_role or is_dsc_shell_role:
             functions = None
 
+        # Tool permissions belong to this request, not the shared provider defaults.
+        request_kwargs = additional_kwargs.copy()
         if functions:
-            additional_kwargs["tool_choice"] = "auto"
-            additional_kwargs["tools"] = functions
-            additional_kwargs["parallel_tool_calls"] = False
+            request_kwargs["tool_choice"] = "auto"
+            request_kwargs["tools"] = functions
+            request_kwargs["parallel_tool_calls"] = False
 
         response = completion(
             model=model,
@@ -126,7 +128,7 @@ class Handler:
             top_p=top_p,
             messages=messages,
             stream=True,
-            **additional_kwargs,
+            **request_kwargs,
         )
 
         try:
